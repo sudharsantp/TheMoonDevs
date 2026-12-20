@@ -17,6 +17,7 @@ try {
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const name of ["About", "History"]) {
+      if (width < 768) await page.getByRole("button", {name: "Open navigation", exact: true}).click();
       await page.evaluate(() => window.scrollTo(0, 500));
       const scroll = await page.evaluate(() => scrollY);
       // Trigger without scrolling navigation into view, to exercise scrolled-page opening.
@@ -56,8 +57,8 @@ try {
       await dialog.waitFor({ state: "detached" });
       assert.equal(await page.evaluate(() => scrollY), scroll);
       assert.equal(
-        await page.evaluate(() => document.activeElement.textContent.trim()),
-        name,
+        await page.evaluate(() => document.activeElement.getAttribute("aria-label") || document.activeElement.textContent.trim()),
+        width < 768 ? "Open navigation" : name,
       );
       console.log(
         "PASS " +

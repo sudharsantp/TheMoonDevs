@@ -2,7 +2,10 @@ import "server-only";
 import { kitSchema } from "../lib/validation";
 import type { Brief } from "../lib/types";
 import { buildMessages } from "./prompt";
-export async function generateWithGroq(input: Brief) {
+export async function generateWithGroq(input: Brief, section?: "titles" | "description" | "hashtags" | "thumbnailHooks") {
+  const started = Date.now();
+  const requestId = crypto.randomUUID();
+  const log = (category: string, status?: number) => console.error(JSON.stringify({ event: "generation_failure", requestId, category, status, section: section ?? "full", language: input.language, elapsedMs: Date.now() - started }));
   const fail = (error: string, status = 400) =>
     Response.json({ error }, { status });
   const key = process.env.GROQ_API_KEY;
@@ -17,25 +20,6 @@ export async function generateWithGroq(input: Brief) {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     };
-    const models = await fetch("https://api.groq.com/openai/v1/models", {
-      headers,
-      signal: AbortSignal.timeout(10000),
-    });
-    if (models.status === 401)
-      return fail(
-        "Invalid Groq API key. Check your server configuration.",
-        503,
-      );
-    if (models.status === 429)
-      return fail("Groq rate limit reached. Please retry shortly.", 429);
-    if (!models.ok)
-      return fail("Unable to verify the Groq model. Please retry.", 502);
-    const catalog = await models.json();
-    if (!catalog.data?.some((m: { id: string }) => m.id === model))
-      return fail(
-        "Configured Groq model is unavailable. Set GROQ_MODEL to a supported model.",
-        503,
-      );
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
@@ -45,10 +29,13 @@ export async function generateWithGroq(input: Brief) {
         body: JSON.stringify({
           model,
           response_format: { type: "json_object" },
-          messages: buildMessages(input),
+          messages: buildMessages(input, section),
+          temperature: 0.4,
+          max_tokens: section ? 2500 : 5000,
         }),
       },
     );
+    if (!response.ok) log("provider_http", response.status);
     if (response.status === 429)
       return fail("Groq rate limit reached. Please retry shortly.", 429);
     if (response.status === 401) return fail("Invalid Groq API key.", 503);
@@ -58,13 +45,15 @@ export async function generateWithGroq(input: Brief) {
         502,
       );
     const data = await response.json();
-    const kit = kitSchema.safeParse(
+    if (data.choices?.[0]?.finish_reason === "length") { log("truncated_output"); return fail("Generation was cut short. Your existing content is unchanged. Please retry.", 502); }
+    const kit = (section ? kitSchema.pick({ [section]: true } as { titles?: true; description?: true; hashtags?: true; thumbnailHooks?: true }) : kitSchema).safeParse(
       JSON.parse(data.choices?.[0]?.message?.content ?? ""),
     );
     if (!kit.success)
       return fail("AI returned an invalid release kit. Please retry.", 502);
     return Response.json(kit.data);
   } catch (e) {
+    log(e instanceof SyntaxError ? "invalid_json" : e instanceof Error && /timeout|abort/i.test(e.name) ? "timeout" : "network");
     return fail(
       e instanceof Error && /timeout|abort/i.test(e.name)
         ? "Generation timed out. Please retry."

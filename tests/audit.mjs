@@ -39,7 +39,7 @@ try {
     await input.fill("Audit title " + i);
     await page.getByLabel("Select title " + i, { exact: true }).check();
     assert.equal(
-      await page.locator(".preview + h3").textContent(),
+      await page.locator(".release-title").textContent(),
       "Audit title " + i,
     );
     await page
@@ -194,7 +194,7 @@ try {
   await page
     .getByRole("button", { name: "Try an example", exact: true })
     .click();
-  await page.getByRole("button", { name: "Regenerate", exact: true }).click();
+  await page.getByRole("button", { name: "Generate release kit", exact: true }).click();
   await page
     .getByRole("button", { name: "Crafting your release…" })
     .waitFor({ state: "hidden", timeout: 60000 });

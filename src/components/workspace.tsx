@@ -1,20 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
-  Moon,
   History,
+  Menu,
+  X,
   Film,
   Music,
   Sparkles,
   Copy,
   Download,
-  Play,
 } from "lucide-react";
 import Overlay from "../components/overlay";
 import AutoTextarea from "../components/auto-textarea";
+import ReleasePreview from "./release-preview";
 import Logo from "../components/logo";
+import ThemeToggle from "./theme-toggle";
 import { loadHistory, storeHistory } from "../lib/history";
-import { generateReleaseKit } from "../lib/generation";
+import { generateReleaseKit, regenerateSection } from "../lib/generation";
 import { briefSchema } from "../lib/validation";
 import type { Brief, Kit, Entry } from "../lib/types";
 const initial: Brief = {
@@ -36,10 +39,15 @@ export default function Home() {
     [kit, setKit] = useState<Kit | null>(null),
     [selected, setSelected] = useState(0),
     [busy, setBusy] = useState(false),
+    [sectionBusy, setSectionBusy] = useState<string | null>(null),
+    [sectionError, setSectionError] = useState<Record<string, string>>({}),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [history, setHistory] = useState<Entry[]>([]),
     [panel, setPanel] = useState<"history" | "about" | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const [previewVersion, setPreviewVersion] = useState(0);
   const lock = useRef(false);
   useEffect(() => {
     try {
@@ -63,7 +71,7 @@ export default function Home() {
     setForm((f) => ({ ...f, [key]: value }));
   }
   async function generate() {
-    if (lock.current) return;
+    if (lock.current || sectionBusy) return;
     const parsed = briefSchema.safeParse(form);
     if (!parsed.success) {
       setError(
@@ -77,6 +85,7 @@ export default function Home() {
     try {
       const result = await generateReleaseKit(form);
       setKit(result);
+      setPreviewVersion(v => v + 1);
       setSelected(0);
       save(
         [
@@ -97,6 +106,22 @@ export default function Home() {
       lock.current = false;
       setBusy(false);
     }
+  }
+  async function regenerate(section: "titles" | "description" | "hashtags" | "thumbnailHooks") {
+    if (!kit || lock.current) return;
+    lock.current = true;
+    setSectionBusy(section);
+    setSectionError((old) => ({ ...old, [section]: "" }));
+    try {
+      const before = kit[section];
+      const fresh = await regenerateSection(form, section);
+      setKit((current) => current && current[section] === before ? { ...current, [section]: fresh[section] } as Kit : current);
+    } catch (e) {
+      setSectionError((old) => ({ ...old, [section]: e instanceof Error ? e.message : "Could not regenerate this section." }));
+    } finally { lock.current = false; setSectionBusy(null); }
+  }
+  function sectionControl(section: "titles" | "description" | "hashtags" | "thumbnailHooks", label: string) {
+    return <div aria-busy={sectionBusy === section}><button disabled={busy || !!sectionBusy} onClick={() => void regenerate(section)}>{sectionBusy === section ? "Regenerating " + label + "..." : (sectionError[section] ? "Retry " : "Regenerate ") + label}</button>{sectionError[section] && <p role="alert" className="error">{sectionError[section]}</p>}</div>;
   }
   const full = kit
     ? `${kit.titles[selected]}\n\n${kit.description}\n\n${kit.hashtags.join(" ")}\n\nTITLE OPTIONS\n${kit.titles.join("\n")}\n\nTHUMBNAIL TEXT\n${kit.thumbnailHooks.join("\n")}`
@@ -132,11 +157,13 @@ export default function Home() {
   }
   return (
     <>
-      <header>
+      <header className="site-header" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenuOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); menuToggle.current?.focus(); } }}>
         <Logo />
-        <nav>
+        <ThemeToggle />
+        <button ref={menuToggle} className="menu-toggle" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="site-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
+        <nav id="site-navigation" aria-label="Main navigation" className={menuOpen ? "site-nav is-open" : "site-nav"} onClick={() => { setMenuOpen(false); if (menuOpen) menuToggle.current?.focus({ preventScroll: true }); }}>
           <a href="#workspace">Workspace</a>
-          <button onClick={() => setPanel("history")}>
+          <button disabled={!!sectionBusy} onClick={() => setPanel("history")}>
             <History size={16} /> History
           </button>
           <button onClick={() => setPanel("about")}>About</button>
@@ -164,9 +191,11 @@ export default function Home() {
                   aria-pressed={form.mode === mode}
                   className={form.mode === mode ? "active" : ""}
                   key={mode}
-                  onClick={() =>
-                    setForm({ ...form, mode, genre: genres[mode][0] })
-                  }
+                  disabled={busy || !!sectionBusy}
+                  onClick={() => {
+                    if (mode !== form.mode) { setKit(null); setSelected(0); setPreviewVersion(v => v + 1); }
+                    setForm({ ...form, mode, genre: genres[mode][0] });
+                  }}
                 >
                   {mode === "Film" ? <Film size={18} /> : <Music size={18} />}{" "}
                   {mode}
@@ -308,7 +337,7 @@ export default function Home() {
                   </button>
                   <button onClick={generate}>Regenerate</button>
                 </div>
-                <h3>Find your opening line</h3>
+                <h3>Find your opening line</h3>{sectionControl("titles", "titles")}
                 {kit.titles.map((title, i) => (
                   <div className="titleRow" key={i}>
                     <input
@@ -343,7 +372,7 @@ export default function Home() {
                   </div>
                 ))}
                 <div className="between">
-                  <h3>Description</h3>
+                  <h3>Description</h3>{sectionControl("description", "description")}
                   <button onClick={() => copy(kit.description)}>Copy</button>
                 </div>
                 <AutoTextarea
@@ -357,7 +386,7 @@ export default function Home() {
                   }
                 />
                 <div className="between">
-                  <h3>Hashtags</h3>
+                  <h3>Hashtags</h3>{sectionControl("hashtags", "hashtags")}
                   <button onClick={() => copy(kit.hashtags.join(" "))}>
                     Copy
                   </button>
@@ -372,7 +401,7 @@ export default function Home() {
                   }
                 />
                 <div className="between">
-                  <h3>Thumbnail text</h3>
+                  <h3>Thumbnail text</h3>{sectionControl("thumbnailHooks", "thumbnail text")}
                   <button onClick={() => copy(kit.thumbnailHooks.join("\n"))}>
                     Copy
                   </button>
@@ -394,19 +423,12 @@ export default function Home() {
                     }
                   />
                 ))}
-                <h3>YouTube preview</h3>
-                <div className="preview">
-                  <Play />
-                  <strong>{kit.thumbnailHooks[0]}</strong>
-                </div>
-                <h3>{kit.titles[selected]}</h3>
-                <p className="previewDescription">{kit.description}</p>
-                <small>Preview only · Review before publishing</small>
+                <ReleasePreview key={previewVersion} brief={form} kit={kit} selected={selected} />
               </>
             ) : (
               <div className="empty">
                 <div className="orbit">
-                  <Moon size={40} />
+                  <Image src="/brand/themoondevs.svg" width={48} height={48} alt="" />
                 </div>
                 <h2>Your next release starts here.</h2>
                 <p>
@@ -425,14 +447,12 @@ export default function Home() {
                     # <b>Hashtags & thumbnail hooks</b>
                   </span>
                 </div>
-                <small>Powered by Groq. Shaped by your imagination.</small>
               </div>
             )}
           </section>
         </div>
         <footer>
-          <span>TheMoonDevs — From idea to release.</span>
-          <span>An independent studio tool. Built for creators.</span>
+          <span>Independent hiring challenge project; not affiliated with or endorsed by The Moon Devs.</span>
         </footer>
       </main>
       <div role="status" className="notice">
@@ -473,6 +493,7 @@ export default function Home() {
                     onClick={() => {
                       setForm(entry.brief);
                       setKit(entry.kit);
+                      setPreviewVersion(v => v + 1);
                       setSelected(0);
                       setPanel(null);
                     }}

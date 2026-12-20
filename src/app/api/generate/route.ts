@@ -37,7 +37,11 @@ export async function POST(req: Request) {
       }
       chunks.push(value);
     }
-    input = briefSchema.parse(JSON.parse(Buffer.concat(chunks).toString()));
+    const payload = JSON.parse(Buffer.concat(chunks).toString());
+    input = briefSchema.parse(typeof payload.brief === "object" ? payload.brief : payload);
+    const section = payload.section;
+    if (section !== undefined && !["titles", "description", "hashtags", "thumbnailHooks"].includes(section)) return fail("Unknown section.");
+    return generateWithGroq(input, section);
   } catch {
     return fail("Check your brief (20–4000 characters) and settings.");
   }
