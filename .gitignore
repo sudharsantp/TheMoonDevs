@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.next-dev/
+.env*
+!.env.example
+*.tsbuildinfo
+audit-*.png
+audit-results.json
+.vercel/
+out/
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
