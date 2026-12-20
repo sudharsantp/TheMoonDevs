@@ -1,4 +1,4 @@
-# MoonDraft
+# TheMoonDevs
 
 **From idea to release.** An independent AI studio publishing assistant created for The Moon Devs hiring challenge, without affiliation or endorsement.
 
