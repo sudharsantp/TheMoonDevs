@@ -25,6 +25,7 @@
     "next": "^15.5.31",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "zod": "^4.6.7"

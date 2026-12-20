@@ -1,3 +1,26 @@
-import './globals.css';
-export const metadata={title:'MoonDraft — From idea to release',description:'A creative studio publishing assistant for film and music.'};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
+import type { Metadata } from "next";
+import "./globals.css";
+export const metadata: Metadata = {
+  title: "MoonDraft — From idea to release",
+  applicationName: "MoonDraft",
+  description:
+    "An independent creative studio publishing assistant for film and music.",
+  icons: {
+    icon: [
+      { url: "/brand/moondraft.svg", type: "image/svg+xml" },
+      { url: "/brand/favicon.png", type: "image/png", sizes: "32x32" },
+    ],
+  },
+  openGraph: {
+    title: "MoonDraft — From idea to release",
+    description: "Turn your creative brief into publish-ready YouTube content.",
+    type: "website",
+  },
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
