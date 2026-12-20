@@ -115,7 +115,7 @@ export default function Home() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "moondraft-release-kit.txt";
+    a.download = "themoondevs-release-kit.txt";
     a.click();
     URL.revokeObjectURL(url);
     setNotice("Release kit exported.");
@@ -431,7 +431,7 @@ export default function Home() {
           </section>
         </div>
         <footer>
-          <span>MoonDraft — From idea to release.</span>
+          <span>TheMoonDevs — From idea to release.</span>
           <span>An independent studio tool. Built for creators.</span>
         </footer>
       </main>
@@ -442,7 +442,7 @@ export default function Home() {
         <Overlay kind={panel} onClose={() => setPanel(null)}>
           {panel === "about" ? (
             <p>
-              MoonDraft helps filmmakers and musicians turn creative briefs into
+              TheMoonDevs helps filmmakers and musicians turn creative briefs into
               YouTube release kits using Groq AI. Built independently for The
               Moon Devs hiring challenge; not officially endorsed. Briefs are
               sent to Groq, and history stays in this browser. Always review
@@ -505,3 +505,5 @@ export default function Home() {
     </>
   );
 }
+
+

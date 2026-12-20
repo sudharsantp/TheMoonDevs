@@ -84,7 +84,7 @@ export default function Overlay({
     >
       <div className="overlay-header">
         <h2 id="overlay-title">
-          {kind === "history" ? "Your release history" : "About MoonDraft"}
+          {kind === "history" ? "Your release history" : "About TheMoonDevs"}
         </h2>
         <button
           className="overlay-close"
@@ -98,3 +98,4 @@ export default function Overlay({
     </dialog>
   );
 }
+

@@ -4,7 +4,7 @@
 
 ## Problem and features
 
-Creators spend valuable production time packaging releases. MoonDraft turns film and music briefs into five YouTube titles, a description, relevant hashtags and three thumbnail hooks through real Groq inference. It includes language and tone controls, editable output, title selection, a YouTube-style preview, clipboard actions, TXT export and a 20-generation browser-local history.
+Creators spend valuable production time packaging releases. TheMoonDevs turns film and music briefs into five YouTube titles, a description, relevant hashtags and three thumbnail hooks through real Groq inference. It includes language and tone controls, editable output, title selection, a YouTube-style preview, clipboard actions, TXT export and a 20-generation browser-local history.
 
 ## Stack and architecture
 
@@ -30,7 +30,7 @@ tests/                    Reproducible browser, API, security and overlay audits
 
 The workspace retains UI orchestration to avoid unnecessary context providers or state libraries. Shared types are inferred from validation schemas rather than duplicated. `server-only` prevents accidental browser imports of the credential-bearing integration.
 
-Branding remains independent: the supplied image is a website screenshot, retained as `public/brand/supplied-reference.png` for reference only. It is not used as MoonDraft's logo or favicon. The reusable logo and metadata use MoonDraft's crescent assets. The screenshot contains third-party branding and does not imply endorsement.
+Branding uses the supplied circular TheMoonDevs mark as the reusable site logo and favicon.
 
 Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Lucide and Zod. The client posts a validated brief to `/api/generate`. The Node server verifies the configured model against Groq's live model catalog, requests JSON output and validates the result before returning it. Secrets never enter client code. Failed regeneration retains the previous kit. No authentication or database.
 
@@ -98,3 +98,5 @@ The API audit compiles the actual handler in memory and injects provider failure
 The overlay audit checks centered About and right-aligned History geometry at 375/768/1440 px, including scrolled-page opening, keyboard focus containment/restoration, Escape/backdrop/close dismissal, independent history scrolling, restore/delete/clear confirmation, dropdown interaction and reduced motion. Overlays use native modal dialogs with explicit fixed geometry to avoid Tailwind's margin reset overriding browser centering. Background scrolling is locked while open. Clear History remains a browser-managed confirmation; notifications remain viewport-fixed below the modal top layer.
 
 Release audit: English film and Tamil music generation, title editing/selection/preview, all copy actions, TXT export, error preservation, history refresh/restore, and 375/768/1440 px layouts passed. TypeScript, lint, production build and dependency audit passed. Combining marks in Tamil/Hindi hashtags are now accepted. Human editorial review remains necessary: model-generated descriptions can still embellish facts despite the prompt. Distributed abuse controls and broader browser/accessibility testing remain production considerations.
+
+
